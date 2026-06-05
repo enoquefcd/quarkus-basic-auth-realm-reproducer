@@ -57,9 +57,30 @@ ensure_built() {
     mvn -q -B -DskipTests package
   fi
   if [[ ! -f "legacy-client/target/legacy-client.jar" ]]; then
-    echo "Building legacy client..."
+    echo "Building legacy client (HttpClient 4.1.1)..."
     (cd legacy-client && mvn -q -B package)
   fi
+  if [[ ! -f "modern-client/target/modern-client.jar" ]]; then
+    echo "Building modern client (HttpClient 4.5.5)..."
+    (cd modern-client && mvn -q -B package)
+  fi
+}
+
+run_clients() {
+  local label="$1"        # bug | fixed
+  local legacy_log="$LOG_DIR/legacy-client-${label}.log"
+  local modern_log="$LOG_DIR/modern-client-${label}.log"
+
+  echo
+  echo "  legacy-client (HttpClient 4.1.1):"
+  ./scripts/run-legacy-client.sh > "$legacy_log" 2>&1 || true
+  grep -E "Authorization: Basic|RESULT|ERROR|www-authenticate" "$legacy_log" | sed 's/^/    /'
+  echo
+  echo "  modern-client (HttpClient 4.5.5):"
+  ./scripts/run-modern-client.sh > "$modern_log" 2>&1 || true
+  grep -E "Authorization: Basic|RESULT|ERROR|www-authenticate" "$modern_log" | sed 's/^/    /'
+  echo
+  echo "  (full wire logs -> $legacy_log, $modern_log)"
 }
 
 ensure_property() {
@@ -108,12 +129,7 @@ ensure_property unset
 start_server "/tmp/quarkus-server-bug.log"
 echo "  server WWW-Authenticate:"
 curl -s -i "$URL" | grep -i '^www-authenticate' | sed 's/^/    /'
-echo
-echo "  legacy-client (HttpClient 4.1.1):"
-./scripts/run-legacy-client.sh > "$LOG_DIR/legacy-client-bug.log" 2>&1 || true
-grep -E "Authorization: Basic|RESULT|ERROR|www-authenticate" "$LOG_DIR/legacy-client-bug.log" | sed 's/^/    /'
-echo
-echo "  (full wire log -> $LOG_DIR/legacy-client-bug.log)"
+run_clients bug
 
 stop_server
 
@@ -125,14 +141,15 @@ ensure_property set
 start_server "/tmp/quarkus-server-fixed.log"
 echo "  server WWW-Authenticate:"
 curl -s -i "$URL" | grep -i '^www-authenticate' | sed 's/^/    /'
-echo
-echo "  legacy-client (HttpClient 4.1.1):"
-./scripts/run-legacy-client.sh > "$LOG_DIR/legacy-client-fixed.log" 2>&1 || true
-grep -E "Authorization: Basic|RESULT|ERROR|www-authenticate" "$LOG_DIR/legacy-client-fixed.log" | sed 's/^/    /'
-echo
-echo "  (full wire log -> $LOG_DIR/legacy-client-fixed.log)"
+run_clients fixed
 
 echo
 echo "============================================================"
-echo "Done. Both wire logs saved under $LOG_DIR/"
+echo "Done. All four wire logs saved under $LOG_DIR/"
 echo "============================================================"
+echo
+echo "Result matrix:"
+for f in "$LOG_DIR"/legacy-client-*.log "$LOG_DIR"/modern-client-*.log; do
+  result=$(grep -E "RESULT|ERROR" "$f" | tail -1 | sed 's/^/  /')
+  printf "  %-30s %s\n" "$(basename "$f")" "$result"
+done

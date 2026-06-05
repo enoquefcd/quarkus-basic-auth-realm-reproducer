@@ -1,21 +1,139 @@
 # Quarkus Basic auth challenge missing `realm` — reproducer
 
-Minimal, deterministic reproducer for the following Quarkus behaviour:
+Minimal, deterministic reproducer that proves two things:
 
-When `quarkus.http.auth.basic=true` is set and `quarkus.http.auth.realm` is left unset (the default),
-the `WWW-Authenticate` challenge on a 401 is the bare string `basic` — no `realm` parameter.
+1. **Quarkus 3.x emits a `WWW-Authenticate: basic` challenge with no `realm` parameter** when
+   `quarkus.http.auth.basic=true` is set and `quarkus.http.auth.realm` is left unset. This
+   violates [RFC 7617 §2](https://www.rfc-editor.org/rfc/rfc7617#section-2), which says:
 
-[RFC 7617 §2](https://www.rfc-editor.org/rfc/rfc7617#section-2) requires `realm` for Basic challenges:
+   > The authentication parameter 'realm' is REQUIRED ([RFC7235], Section 2.2).
+   > The authentication parameter 'charset' is OPTIONAL (see Section 2.1).
 
-> The authentication parameter 'realm' is REQUIRED ([RFC7235], Section 2.2).
-> The authentication parameter 'charset' is OPTIONAL (see Section 2.1).
+2. **Apache HttpClient before 4.4 (and therefore Apache Axis 1.4, SOAPUI ≤ 5.5, and similar
+   legacy stacks) rejects such a challenge** because of a known bug fixed in
+   [HTTPCLIENT-1604](https://issues.apache.org/jira/browse/HTTPCLIENT-1604).
 
-A bare `Basic` / `basic` challenge therefore does not satisfy the scheme-specific requirements for Basic.
+The combination is what we observed in production with a Wildfly/Axis 1.4 client calling a
+Quarkus SOAP service: silent `401 Unauthorized` despite the credentials being correct.
 
-Modern HTTP clients (Apache HttpClient 4.5+, browsers, etc.) tolerate the missing `realm`. Stricter
-or older clients reject the challenge and never send `Authorization` on the retry, surfacing the 401
-to the caller despite valid credentials being available. This repo demonstrates that with
-Apache HttpClient `4.1.1` (released 2011).
+This repo contains the exact, deterministic, root-cause-proven reproducer.
+
+## Result matrix (the deterministic proof)
+
+Same server, same code, same credentials. Only the HttpClient version differs.
+
+| Client | Server emits `basic` (Quarkus default) | Server emits `basic realm="Application"` |
+|---|---|---|
+| **HttpClient 4.1.1** (legacy) | ❌ `ClientProtocolException: null` — no retry sent | ✅ `200 OK` |
+| **HttpClient 4.5.5** (post-fix) | ✅ `200 OK` | ✅ `200 OK` |
+
+Fixing either side resolves the integration. We fix the server side because legacy clients can't
+be trivially upgraded.
+
+### What we ruled out — casing alone does not matter
+
+To make sure the bug is really about the **missing `realm`** and not about the **lowercase
+`basic`**, the Quarkus server exposes four extra endpoints under `/challenge/*` that emit a
+hand-crafted `WWW-Authenticate` header (bypassing the Quarkus security stack). Both clients
+are then run against each:
+
+| Challenge sent by server | Legacy 4.1.1 | Modern 4.5.5 |
+|---|---|---|
+| `basic`            (lowercase, no realm) | ❌ `ClientProtocolException` | ✅ success |
+| `Basic`            (capitalized, no realm) | ❌ `ClientProtocolException` | ✅ success |
+| `basic realm="App"` (lowercase + realm)  | ✅ success | ✅ success |
+| `Basic realm="App"` (capitalized + realm, RFC-canonical) | ✅ success | ✅ success |
+
+Capitalizing `Basic` does nothing on its own. The legacy client matches the scheme name
+case-insensitively (`AuthSchemeBase.processChallenge` calls `equalsIgnoreCase`). What matters
+is whether the challenge has **at least one auth-param** — that is the condition that
+[HTTPCLIENT-1604](https://issues.apache.org/jira/browse/HTTPCLIENT-1604) addressed in HttpClient
+4.4 Final by removing the `if (elements.length == 0) throw …` branch in `RFC2617Scheme.parseChallenge`.
+
+Run the matrix yourself: start the server (`java -jar target/quarkus-app/quarkus-run.jar`) and
+then `./scripts/test-challenge-variations.sh`. The endpoints are implemented in
+[`ChallengeVariantResource.java`](src/main/java/org/acme/ChallengeVariantResource.java) and live
+behind a `permit` permission rule (see `application.properties`).
+
+## Root cause (proven from source)
+
+### Server side — `BasicAuthenticationMechanism` (Quarkus)
+
+[Source on `main`](https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/security/BasicAuthenticationMechanism.java):
+
+```java
+private static final String BASIC = "basic";
+private static final String BASIC_PREFIX = "basic ";
+
+this.challenge = realmName == null
+    ? BASIC
+    : BASIC_PREFIX + "realm=\"" + realmName + "\"";
+```
+
+`realmName` is sourced from `quarkus.http.auth.realm`, which has no default. With it unset the
+challenge is the bare lowercase `basic` — no auth-param, contrary to RFC 7617 §2.
+
+### Client side — `RFC2617Scheme` (Apache HttpClient)
+
+**4.1.1** ([source @ rel/v4.1.1](https://github.com/apache/httpcomponents-client/blob/rel/v4.1.1/httpclient/src/main/java/org/apache/http/impl/auth/RFC2617Scheme.java)):
+
+```java
+@Override
+protected void parseChallenge(
+        final CharArrayBuffer buffer, int pos, int len) throws MalformedChallengeException {
+    HeaderValueParser parser = BasicHeaderValueParser.DEFAULT;
+    ParserCursor cursor = new ParserCursor(pos, buffer.length());
+    HeaderElement[] elements = parser.parseElements(buffer, cursor);
+    if (elements.length == 0) {
+        throw new MalformedChallengeException("Authentication challenge is empty");  // <-- BUG
+    }
+
+    this.params = new HashMap<String, String>(elements.length);
+    for (HeaderElement element : elements) {
+        this.params.put(element.getName(), element.getValue());
+    }
+}
+```
+
+When the challenge is `basic` with no parameters, `parseElements` returns an empty array and
+`RFC2617Scheme.parseChallenge` throws. The exception propagates up and the auth flow aborts
+**before** any `Authorization` header is computed or sent. From the client caller's perspective
+this surfaces as `ClientProtocolException: null`.
+
+**4.5.5** ([source @ rel/v4.5.5](https://github.com/apache/httpcomponents-client/blob/rel/v4.5.5/httpclient/src/main/java/org/apache/http/impl/auth/RFC2617Scheme.java)):
+
+```java
+@Override
+protected void parseChallenge(
+        final CharArrayBuffer buffer, final int pos, final int len) throws MalformedChallengeException {
+    final HeaderValueParser parser = BasicHeaderValueParser.INSTANCE;
+    final ParserCursor cursor = new ParserCursor(pos, buffer.length());
+    final HeaderElement[] elements = parser.parseElements(buffer, cursor);
+    this.params.clear();
+    for (final HeaderElement element : elements) {
+        this.params.put(element.getName().toLowerCase(Locale.ROOT), element.getValue());
+    }
+}
+```
+
+The `if (elements.length == 0) throw …` is gone. Empty `elements` is now tolerated: the params map
+is simply left empty. The Basic scheme is still selected, credentials from the
+`CredentialsProvider` are used to compute `Authorization: Basic <base64>`, and the retry succeeds.
+
+The fix landed in **HttpClient 4.4 Final** as [HTTPCLIENT-1604 "HttpClient fails Basic
+Authentication when using RFC2617Scheme"](https://issues.apache.org/jira/browse/HTTPCLIENT-1604)
+(resolved 26/Jan/2015).
+
+### What the legacy stacks ship
+
+- Apache Axis **1.4** (2005) ships its own `HttpClient`-equivalent SOAP transport, with the same
+  family of parsing assumptions as pre-4.4 HttpClient. Behaves like 4.1.x in our observations.
+- SOAPUI **5.5.0** embeds Apache HttpClient **4.1.1** — confirmed via the bundled `lib/`.
+- SOAPUI **5.6.0+** embeds Apache HttpClient **4.5.5+** — already past the fix.
+
+So a Quarkus service that emits the parameter-less `basic` challenge is fine with modern
+browsers and modern HttpClient, but unreachable from Wildfly+Axis and from older SOAPUI
+installations.
 
 ## What's in here
 
@@ -25,14 +143,17 @@ Apache HttpClient `4.1.1` (released 2011).
 │   └── main/
 │       ├── java/org/acme/HelloResource.java
 │       └── resources/application.properties
-├── legacy-client/               # Standalone Maven module with HttpClient 4.1.1
+├── legacy-client/               # Standalone module: HttpClient 4.1.1 (pre-fix)
 │   └── src/main/java/org/acme/LegacyClient.java
+├── modern-client/               # Standalone module: HttpClient 4.5.5 (post-fix)
+│   └── src/main/java/org/acme/ModernClient.java
 ├── scripts/
-│   ├── assert-no-realm.sh       # asserts server emits `basic` (bug)
+│   ├── assert-no-realm.sh       # asserts server emits `basic`
 │   ├── assert-with-realm.sh     # asserts server emits `basic realm="Application"`
-│   ├── run-legacy-client.sh     # runs HttpClient 4.1.1 with full wire log
-│   └── run-end-to-end.sh        # full deterministic demo (both scenarios back-to-back)
-├── captured-logs/               # wire logs captured by run-end-to-end.sh
+│   ├── run-legacy-client.sh     # HttpClient 4.1.1 with wire log
+│   ├── run-modern-client.sh     # HttpClient 4.5.5 with wire log
+│   └── run-end-to-end.sh        # full deterministic demo, all 4 combinations
+├── captured-logs/               # wire logs from the most recent run
 └── pom.xml
 ```
 
@@ -42,55 +163,44 @@ Apache HttpClient `4.1.1` (released 2011).
 - Maven 3.9+
 - `curl`
 
-## Quickstart — full deterministic demo
+## Quickstart — full demo
 
 ```sh
 ./scripts/run-end-to-end.sh
 ```
 
-The script:
+Runs the server in both states (no-realm and realm=Application) and both clients (4.1.1 and 4.5.5)
+against each, then prints the matrix and saves all four wire logs under `captured-logs/`.
 
-1. Kills anything on port 8082.
-2. Builds the server and the legacy client if needed.
-3. **Scenario 1 (bug):** ensures `quarkus.http.auth.realm` is commented out, rebuilds, starts the
-   server, captures the server header and a full HttpClient 4.1.1 wire log.
-4. **Scenario 2 (fixed):** uncomments `quarkus.http.auth.realm=Application`, rebuilds, restarts,
-   captures the same.
-5. Restores the property to the bug-by-default state on exit.
+## Wire log highlights (from `captured-logs/`)
 
-Full wire logs land under [`captured-logs/`](captured-logs/).
-
-### Expected output (verbatim)
+**`legacy-client-bug.log`** — HttpClient 4.1.1 against `WWW-Authenticate: basic`:
 
 ```
-============================================================
-Scenario 1: BUG — quarkus.http.auth.realm UNSET
-============================================================
-  server WWW-Authenticate:
-    www-authenticate: basic
-
-  legacy-client (HttpClient 4.1.1):
-    << "www-authenticate: basic[\r][\n]"
-    << www-authenticate: basic
-    [client] ERROR: org.apache.http.client.ClientProtocolException: null
-
-============================================================
-Scenario 2: FIXED — quarkus.http.auth.realm=Application set
-============================================================
-  server WWW-Authenticate:
-    www-authenticate: basic realm="Application"
-
-  legacy-client (HttpClient 4.1.1):
-    << "www-authenticate: basic realm="Application"[\r][\n]"
-    << www-authenticate: basic realm="Application"
-    >> "Authorization: Basic dXNlcjpwYXNzd29yZA==[\r][\n]"
-    >> Authorization: Basic dXNlcjpwYXNzd29yZA==
-    [client] RESULT: success (credentials accepted)
+>> GET /hello HTTP/1.1
+>> User-Agent: Apache-HttpClient/4.1.1 (java 1.5)
+<< HTTP/1.1 401 Unauthorized
+<< www-authenticate: basic
+[client] ERROR: org.apache.http.client.ClientProtocolException: null
 ```
 
-The key observation: in **Scenario 1** the legacy client never sends `Authorization`. It throws
-`ClientProtocolException: null` while trying to parse the malformed Basic challenge. In **Scenario 2**
-the same client retries with `Authorization: Basic <base64>` and gets `200 OK`.
+No `Authorization` is ever sent. The `MalformedChallengeException` thrown by
+`RFC2617Scheme.parseChallenge` is wrapped by upstream auth-handling code into a
+`ClientProtocolException`.
+
+**`modern-client-bug.log`** — HttpClient 4.5.5 against the same `WWW-Authenticate: basic`:
+
+```
+>> GET /hello HTTP/1.1
+>> User-Agent: Apache-HttpClient/4.5.5 (Java/...)
+<< HTTP/1.1 401 Unauthorized
+<< www-authenticate: basic
+
+>> Authorization: Basic dXNlcjpwYXNzd29yZA==
+<< HTTP/1.1 200 OK
+```
+
+Same server. The only difference is the embedded HttpClient version.
 
 ## Manual reproduction (step by step)
 
@@ -108,34 +218,22 @@ In a second shell:
 
 ```sh
 curl -i http://localhost:8082/hello
-```
+# HTTP/1.1 401 Unauthorized
+# www-authenticate: basic
+# content-length: 0
 
-Expected:
-
-```http
-HTTP/1.1 401 Unauthorized
-www-authenticate: basic
-content-length: 0
-```
-
-Authenticated request still works — the bug only affects the challenge header:
-
-```sh
 curl -i -u user:password http://localhost:8082/hello
 # HTTP/1.1 200 OK
 # hello
-```
 
-Now run the legacy client:
-
-```sh
 ./scripts/run-legacy-client.sh
+# ... ClientProtocolException ...
+
+./scripts/run-modern-client.sh
+# ... RESULT: success ...
 ```
 
-The client receives the 401, cannot parse the Basic challenge, and exits with
-`ClientProtocolException: null` — no second request is ever made.
-
-### Step 2 — demonstrate the mitigation
+### Step 2 — demonstrate the server-side mitigation
 
 Uncomment the last line of `src/main/resources/application.properties`:
 
@@ -143,68 +241,30 @@ Uncomment the last line of `src/main/resources/application.properties`:
 quarkus.http.auth.realm=Application
 ```
 
-Rebuild and restart:
+Rebuild and restart, then re-run both clients. Both succeed.
 
-```sh
-mvn -DskipTests package
-java -jar target/quarkus-app/quarkus-run.jar
-```
-
-Now:
-
-```sh
-curl -i http://localhost:8082/hello
-```
-
-```http
-HTTP/1.1 401 Unauthorized
-www-authenticate: basic realm="Application"
-content-length: 0
-```
-
-And the legacy client now retries with credentials and gets `200 OK`:
-
-```sh
-./scripts/run-legacy-client.sh
-```
-
-> **Note about configuration.** Even though `quarkus.http.auth.realm` is documented as a
-> runtime-overridable Quarkus property, the demo uses the value baked into `application.properties`
-> and rebuilds when toggling, because passing `-Dquarkus.http.auth.realm=...` or the equivalent
-> `QUARKUS_HTTP_AUTH_REALM` env var was observed not to affect the rendered challenge in the
-> fast-jar layout in 3.32.4. Mention this if you are reporting the issue upstream — it may be a
-> separate concern worth checking.
-
-## Source of the behaviour
-
-`io.quarkus.vertx.http.runtime.security.BasicAuthenticationMechanism`
-([source](https://github.com/quarkusio/quarkus/blob/main/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/security/BasicAuthenticationMechanism.java)):
-
-```java
-private static final String BASIC = "basic";        // lowercase by design
-private static final String BASIC_PREFIX = "basic "; // also lowercase
-
-this.challenge = realmName == null
-    ? BASIC
-    : BASIC_PREFIX + "realm=\"" + realmName + "\"";
-```
-
-`realmName` is sourced from `quarkus.http.auth.realm`, which has no default. With it unset, the
-challenge is the bare lowercase `basic` — no auth-param, contrary to RFC 7617 §2.
+> **Note about configuration.** `quarkus.http.auth.realm` is documented as a runtime-overridable
+> property, but in Quarkus 3.32.4 fast-jar layout we observed that passing it via
+> `-Dquarkus.http.auth.realm=...` or `QUARKUS_HTTP_AUTH_REALM=...` did not affect the rendered
+> challenge — only baking the value into `application.properties` and rebuilding did. Worth
+> double-checking against newer Quarkus releases; may be a separate concern.
 
 ## Versions tested
 
-- Quarkus `3.32.4` (any 3.x where `BasicAuthenticationMechanism` retains this shape behaves the
-  same; `main` is unchanged at the time of writing).
-- Apache HttpClient `4.1.1` for the legacy client (released 2011). Modern HttpClient (`4.5.5+`)
-  tolerates the missing realm and would behave like a modern browser.
+- Quarkus `3.32.4`. Any 3.x where `BasicAuthenticationMechanism` keeps this shape behaves the same;
+  `main` is unchanged at the time of writing.
+- Apache HttpClient `4.1.1` (legacy client) and `4.5.5` (modern client).
 - Reproducible on OpenJDK 17, 21, and 25.
 
 ## Related upstream context
 
-- [`quarkusio/quarkus#27291`](https://github.com/quarkusio/quarkus/issues/27291) removed the
-  hardcoded default realm `"Quarkus"`. The motivation was to avoid leaking implementation hints
-  on the wire. As a side effect, the default Basic challenge stopped including any `realm`
-  parameter at all — and therefore stopped satisfying RFC 7617 §2 by default. This reproducer is
-  intended to support a follow-up conversation on how to preserve the intent of #27291 while
-  restoring scheme conformance and old-client interoperability.
+- Quarkus [`quarkusio/quarkus#27291`](https://github.com/quarkusio/quarkus/issues/27291) removed
+  the hardcoded default realm `"Quarkus"`. The motivation (avoiding implementation hints on the
+  wire) is sound. The side effect is the current state: the default Basic challenge no longer
+  satisfies RFC 7617 §2's required `realm`. This reproducer is intended to support a follow-up
+  conversation on how to preserve the intent of #27291 while restoring scheme conformance and
+  old-client interoperability.
+- Apache HttpClient [HTTPCLIENT-1604](https://issues.apache.org/jira/browse/HTTPCLIENT-1604)
+  "HttpClient fails Basic Authentication when using RFC2617Scheme" — the corresponding client-side
+  fix, released in 4.4 Final (2015). The legacy stacks (Axis 1.4, SOAPUI ≤ 5.5) predate this and
+  cannot be relied on to handle the parameter-less challenge.
