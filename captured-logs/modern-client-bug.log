@@ -1,43 +1,43 @@
 [client] HttpClient 4.5.5 - GET http://localhost:8082/hello as user
-2026/06/05 18:14:07:649 WEST [DEBUG] headers - http-outgoing-0 >> GET /hello HTTP/1.1
-2026/06/05 18:14:07:659 WEST [DEBUG] headers - http-outgoing-0 >> Host: localhost:8082
-2026/06/05 18:14:07:659 WEST [DEBUG] headers - http-outgoing-0 >> Connection: Keep-Alive
-2026/06/05 18:14:07:660 WEST [DEBUG] headers - http-outgoing-0 >> User-Agent: Apache-HttpClient/4.5.5 (Java/25.0.2)
-2026/06/05 18:14:07:660 WEST [DEBUG] headers - http-outgoing-0 >> Accept-Encoding: gzip,deflate
-2026/06/05 18:14:07:660 WEST [DEBUG] wire - http-outgoing-0 >> "GET /hello HTTP/1.1[\r][\n]"
-2026/06/05 18:14:07:661 WEST [DEBUG] wire - http-outgoing-0 >> "Host: localhost:8082[\r][\n]"
-2026/06/05 18:14:07:661 WEST [DEBUG] wire - http-outgoing-0 >> "Connection: Keep-Alive[\r][\n]"
-2026/06/05 18:14:07:661 WEST [DEBUG] wire - http-outgoing-0 >> "User-Agent: Apache-HttpClient/4.5.5 (Java/25.0.2)[\r][\n]"
-2026/06/05 18:14:07:661 WEST [DEBUG] wire - http-outgoing-0 >> "Accept-Encoding: gzip,deflate[\r][\n]"
-2026/06/05 18:14:07:662 WEST [DEBUG] wire - http-outgoing-0 >> "[\r][\n]"
-2026/06/05 18:14:07:668 WEST [DEBUG] wire - http-outgoing-0 << "HTTP/1.1 401 Unauthorized[\r][\n]"
-2026/06/05 18:14:07:669 WEST [DEBUG] wire - http-outgoing-0 << "www-authenticate: basic[\r][\n]"
-2026/06/05 18:14:07:669 WEST [DEBUG] wire - http-outgoing-0 << "content-length: 0[\r][\n]"
-2026/06/05 18:14:07:669 WEST [DEBUG] wire - http-outgoing-0 << "[\r][\n]"
-2026/06/05 18:14:07:671 WEST [DEBUG] headers - http-outgoing-0 << HTTP/1.1 401 Unauthorized
-2026/06/05 18:14:07:671 WEST [DEBUG] headers - http-outgoing-0 << www-authenticate: basic
-2026/06/05 18:14:07:671 WEST [DEBUG] headers - http-outgoing-0 << content-length: 0
-2026/06/05 18:14:07:680 WEST [DEBUG] headers - http-outgoing-0 >> GET /hello HTTP/1.1
-2026/06/05 18:14:07:680 WEST [DEBUG] headers - http-outgoing-0 >> Host: localhost:8082
-2026/06/05 18:14:07:681 WEST [DEBUG] headers - http-outgoing-0 >> Connection: Keep-Alive
-2026/06/05 18:14:07:681 WEST [DEBUG] headers - http-outgoing-0 >> User-Agent: Apache-HttpClient/4.5.5 (Java/25.0.2)
-2026/06/05 18:14:07:681 WEST [DEBUG] headers - http-outgoing-0 >> Accept-Encoding: gzip,deflate
-2026/06/05 18:14:07:681 WEST [DEBUG] headers - http-outgoing-0 >> Authorization: Basic dXNlcjpwYXNzd29yZA==
-2026/06/05 18:14:07:682 WEST [DEBUG] wire - http-outgoing-0 >> "GET /hello HTTP/1.1[\r][\n]"
-2026/06/05 18:14:07:682 WEST [DEBUG] wire - http-outgoing-0 >> "Host: localhost:8082[\r][\n]"
-2026/06/05 18:14:07:683 WEST [DEBUG] wire - http-outgoing-0 >> "Connection: Keep-Alive[\r][\n]"
-2026/06/05 18:14:07:683 WEST [DEBUG] wire - http-outgoing-0 >> "User-Agent: Apache-HttpClient/4.5.5 (Java/25.0.2)[\r][\n]"
-2026/06/05 18:14:07:683 WEST [DEBUG] wire - http-outgoing-0 >> "Accept-Encoding: gzip,deflate[\r][\n]"
-2026/06/05 18:14:07:683 WEST [DEBUG] wire - http-outgoing-0 >> "Authorization: Basic dXNlcjpwYXNzd29yZA==[\r][\n]"
-2026/06/05 18:14:07:684 WEST [DEBUG] wire - http-outgoing-0 >> "[\r][\n]"
-2026/06/05 18:14:07:770 WEST [DEBUG] wire - http-outgoing-0 << "HTTP/1.1 200 OK[\r][\n]"
-2026/06/05 18:14:07:771 WEST [DEBUG] wire - http-outgoing-0 << "content-length: 5[\r][\n]"
-2026/06/05 18:14:07:772 WEST [DEBUG] wire - http-outgoing-0 << "Content-Type: text/plain;charset=UTF-8[\r][\n]"
-2026/06/05 18:14:07:772 WEST [DEBUG] wire - http-outgoing-0 << "[\r][\n]"
-2026/06/05 18:14:07:772 WEST [DEBUG] wire - http-outgoing-0 << "hello"
-2026/06/05 18:14:07:772 WEST [DEBUG] headers - http-outgoing-0 << HTTP/1.1 200 OK
-2026/06/05 18:14:07:773 WEST [DEBUG] headers - http-outgoing-0 << content-length: 5
-2026/06/05 18:14:07:773 WEST [DEBUG] headers - http-outgoing-0 << Content-Type: text/plain;charset=UTF-8
+2026/06/05 18:31:44:762 WEST [DEBUG] headers - http-outgoing-0 >> GET /hello HTTP/1.1
+2026/06/05 18:31:44:767 WEST [DEBUG] headers - http-outgoing-0 >> Host: localhost:8082
+2026/06/05 18:31:44:767 WEST [DEBUG] headers - http-outgoing-0 >> Connection: Keep-Alive
+2026/06/05 18:31:44:767 WEST [DEBUG] headers - http-outgoing-0 >> User-Agent: Apache-HttpClient/4.5.5 (Java/25.0.2)
+2026/06/05 18:31:44:767 WEST [DEBUG] headers - http-outgoing-0 >> Accept-Encoding: gzip,deflate
+2026/06/05 18:31:44:767 WEST [DEBUG] wire - http-outgoing-0 >> "GET /hello HTTP/1.1[\r][\n]"
+2026/06/05 18:31:44:768 WEST [DEBUG] wire - http-outgoing-0 >> "Host: localhost:8082[\r][\n]"
+2026/06/05 18:31:44:768 WEST [DEBUG] wire - http-outgoing-0 >> "Connection: Keep-Alive[\r][\n]"
+2026/06/05 18:31:44:768 WEST [DEBUG] wire - http-outgoing-0 >> "User-Agent: Apache-HttpClient/4.5.5 (Java/25.0.2)[\r][\n]"
+2026/06/05 18:31:44:768 WEST [DEBUG] wire - http-outgoing-0 >> "Accept-Encoding: gzip,deflate[\r][\n]"
+2026/06/05 18:31:44:768 WEST [DEBUG] wire - http-outgoing-0 >> "[\r][\n]"
+2026/06/05 18:31:44:772 WEST [DEBUG] wire - http-outgoing-0 << "HTTP/1.1 401 Unauthorized[\r][\n]"
+2026/06/05 18:31:44:772 WEST [DEBUG] wire - http-outgoing-0 << "www-authenticate: basic[\r][\n]"
+2026/06/05 18:31:44:772 WEST [DEBUG] wire - http-outgoing-0 << "content-length: 0[\r][\n]"
+2026/06/05 18:31:44:772 WEST [DEBUG] wire - http-outgoing-0 << "[\r][\n]"
+2026/06/05 18:31:44:774 WEST [DEBUG] headers - http-outgoing-0 << HTTP/1.1 401 Unauthorized
+2026/06/05 18:31:44:774 WEST [DEBUG] headers - http-outgoing-0 << www-authenticate: basic
+2026/06/05 18:31:44:774 WEST [DEBUG] headers - http-outgoing-0 << content-length: 0
+2026/06/05 18:31:44:779 WEST [DEBUG] headers - http-outgoing-0 >> GET /hello HTTP/1.1
+2026/06/05 18:31:44:780 WEST [DEBUG] headers - http-outgoing-0 >> Host: localhost:8082
+2026/06/05 18:31:44:780 WEST [DEBUG] headers - http-outgoing-0 >> Connection: Keep-Alive
+2026/06/05 18:31:44:780 WEST [DEBUG] headers - http-outgoing-0 >> User-Agent: Apache-HttpClient/4.5.5 (Java/25.0.2)
+2026/06/05 18:31:44:780 WEST [DEBUG] headers - http-outgoing-0 >> Accept-Encoding: gzip,deflate
+2026/06/05 18:31:44:781 WEST [DEBUG] headers - http-outgoing-0 >> Authorization: Basic dXNlcjpwYXNzd29yZA==
+2026/06/05 18:31:44:781 WEST [DEBUG] wire - http-outgoing-0 >> "GET /hello HTTP/1.1[\r][\n]"
+2026/06/05 18:31:44:781 WEST [DEBUG] wire - http-outgoing-0 >> "Host: localhost:8082[\r][\n]"
+2026/06/05 18:31:44:781 WEST [DEBUG] wire - http-outgoing-0 >> "Connection: Keep-Alive[\r][\n]"
+2026/06/05 18:31:44:781 WEST [DEBUG] wire - http-outgoing-0 >> "User-Agent: Apache-HttpClient/4.5.5 (Java/25.0.2)[\r][\n]"
+2026/06/05 18:31:44:781 WEST [DEBUG] wire - http-outgoing-0 >> "Accept-Encoding: gzip,deflate[\r][\n]"
+2026/06/05 18:31:44:782 WEST [DEBUG] wire - http-outgoing-0 >> "Authorization: Basic dXNlcjpwYXNzd29yZA==[\r][\n]"
+2026/06/05 18:31:44:782 WEST [DEBUG] wire - http-outgoing-0 >> "[\r][\n]"
+2026/06/05 18:31:44:818 WEST [DEBUG] wire - http-outgoing-0 << "HTTP/1.1 200 OK[\r][\n]"
+2026/06/05 18:31:44:819 WEST [DEBUG] wire - http-outgoing-0 << "content-length: 5[\r][\n]"
+2026/06/05 18:31:44:819 WEST [DEBUG] wire - http-outgoing-0 << "Content-Type: text/plain;charset=UTF-8[\r][\n]"
+2026/06/05 18:31:44:819 WEST [DEBUG] wire - http-outgoing-0 << "[\r][\n]"
+2026/06/05 18:31:44:819 WEST [DEBUG] wire - http-outgoing-0 << "hello"
+2026/06/05 18:31:44:819 WEST [DEBUG] headers - http-outgoing-0 << HTTP/1.1 200 OK
+2026/06/05 18:31:44:819 WEST [DEBUG] headers - http-outgoing-0 << content-length: 5
+2026/06/05 18:31:44:820 WEST [DEBUG] headers - http-outgoing-0 << Content-Type: text/plain;charset=UTF-8
 [client] status: 200
 [client] body  : hello
 [client] RESULT: success (credentials accepted)

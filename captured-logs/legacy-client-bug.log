@@ -1,18 +1,18 @@
 [client] HttpClient 4.1.1 - GET http://localhost:8082/hello as user
-2026/06/05 18:14:07:070 WEST [DEBUG] wire - >> "GET /hello HTTP/1.1[\r][\n]"
-2026/06/05 18:14:07:077 WEST [DEBUG] wire - >> "Host: localhost:8082[\r][\n]"
-2026/06/05 18:14:07:077 WEST [DEBUG] wire - >> "Connection: Keep-Alive[\r][\n]"
-2026/06/05 18:14:07:077 WEST [DEBUG] wire - >> "User-Agent: Apache-HttpClient/4.1.1 (java 1.5)[\r][\n]"
-2026/06/05 18:14:07:077 WEST [DEBUG] wire - >> "[\r][\n]"
-2026/06/05 18:14:07:078 WEST [DEBUG] headers - >> GET /hello HTTP/1.1
-2026/06/05 18:14:07:078 WEST [DEBUG] headers - >> Host: localhost:8082
-2026/06/05 18:14:07:078 WEST [DEBUG] headers - >> Connection: Keep-Alive
-2026/06/05 18:14:07:078 WEST [DEBUG] headers - >> User-Agent: Apache-HttpClient/4.1.1 (java 1.5)
-2026/06/05 18:14:07:082 WEST [DEBUG] wire - << "HTTP/1.1 401 Unauthorized[\r][\n]"
-2026/06/05 18:14:07:085 WEST [DEBUG] wire - << "www-authenticate: basic[\r][\n]"
-2026/06/05 18:14:07:085 WEST [DEBUG] wire - << "content-length: 0[\r][\n]"
-2026/06/05 18:14:07:085 WEST [DEBUG] wire - << "[\r][\n]"
-2026/06/05 18:14:07:086 WEST [DEBUG] headers - << HTTP/1.1 401 Unauthorized
-2026/06/05 18:14:07:086 WEST [DEBUG] headers - << www-authenticate: basic
-2026/06/05 18:14:07:086 WEST [DEBUG] headers - << content-length: 0
+2026/06/05 18:31:44:366 WEST [DEBUG] wire - >> "GET /hello HTTP/1.1[\r][\n]"
+2026/06/05 18:31:44:372 WEST [DEBUG] wire - >> "Host: localhost:8082[\r][\n]"
+2026/06/05 18:31:44:372 WEST [DEBUG] wire - >> "Connection: Keep-Alive[\r][\n]"
+2026/06/05 18:31:44:373 WEST [DEBUG] wire - >> "User-Agent: Apache-HttpClient/4.1.1 (java 1.5)[\r][\n]"
+2026/06/05 18:31:44:373 WEST [DEBUG] wire - >> "[\r][\n]"
+2026/06/05 18:31:44:373 WEST [DEBUG] headers - >> GET /hello HTTP/1.1
+2026/06/05 18:31:44:373 WEST [DEBUG] headers - >> Host: localhost:8082
+2026/06/05 18:31:44:373 WEST [DEBUG] headers - >> Connection: Keep-Alive
+2026/06/05 18:31:44:373 WEST [DEBUG] headers - >> User-Agent: Apache-HttpClient/4.1.1 (java 1.5)
+2026/06/05 18:31:44:378 WEST [DEBUG] wire - << "HTTP/1.1 401 Unauthorized[\r][\n]"
+2026/06/05 18:31:44:380 WEST [DEBUG] wire - << "www-authenticate: basic[\r][\n]"
+2026/06/05 18:31:44:380 WEST [DEBUG] wire - << "content-length: 0[\r][\n]"
+2026/06/05 18:31:44:380 WEST [DEBUG] wire - << "[\r][\n]"
+2026/06/05 18:31:44:380 WEST [DEBUG] headers - << HTTP/1.1 401 Unauthorized
+2026/06/05 18:31:44:380 WEST [DEBUG] headers - << www-authenticate: basic
+2026/06/05 18:31:44:381 WEST [DEBUG] headers - << content-length: 0
 [client] ERROR: org.apache.http.client.ClientProtocolException: null

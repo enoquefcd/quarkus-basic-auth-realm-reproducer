@@ -1,39 +1,39 @@
 [client] HttpClient 4.1.1 - GET http://localhost:8082/hello as user
-2026/06/05 18:14:35:620 WEST [DEBUG] wire - >> "GET /hello HTTP/1.1[\r][\n]"
-2026/06/05 18:14:35:629 WEST [DEBUG] wire - >> "Host: localhost:8082[\r][\n]"
-2026/06/05 18:14:35:630 WEST [DEBUG] wire - >> "Connection: Keep-Alive[\r][\n]"
-2026/06/05 18:14:35:630 WEST [DEBUG] wire - >> "User-Agent: Apache-HttpClient/4.1.1 (java 1.5)[\r][\n]"
-2026/06/05 18:14:35:630 WEST [DEBUG] wire - >> "[\r][\n]"
-2026/06/05 18:14:35:630 WEST [DEBUG] headers - >> GET /hello HTTP/1.1
-2026/06/05 18:14:35:630 WEST [DEBUG] headers - >> Host: localhost:8082
-2026/06/05 18:14:35:630 WEST [DEBUG] headers - >> Connection: Keep-Alive
-2026/06/05 18:14:35:630 WEST [DEBUG] headers - >> User-Agent: Apache-HttpClient/4.1.1 (java 1.5)
-2026/06/05 18:14:35:636 WEST [DEBUG] wire - << "HTTP/1.1 401 Unauthorized[\r][\n]"
-2026/06/05 18:14:35:639 WEST [DEBUG] wire - << "www-authenticate: basic realm="Application"[\r][\n]"
-2026/06/05 18:14:35:639 WEST [DEBUG] wire - << "content-length: 0[\r][\n]"
-2026/06/05 18:14:35:639 WEST [DEBUG] wire - << "[\r][\n]"
-2026/06/05 18:14:35:640 WEST [DEBUG] headers - << HTTP/1.1 401 Unauthorized
-2026/06/05 18:14:35:640 WEST [DEBUG] headers - << www-authenticate: basic realm="Application"
-2026/06/05 18:14:35:640 WEST [DEBUG] headers - << content-length: 0
-2026/06/05 18:14:35:645 WEST [DEBUG] wire - >> "GET /hello HTTP/1.1[\r][\n]"
-2026/06/05 18:14:35:646 WEST [DEBUG] wire - >> "Host: localhost:8082[\r][\n]"
-2026/06/05 18:14:35:646 WEST [DEBUG] wire - >> "Connection: Keep-Alive[\r][\n]"
-2026/06/05 18:14:35:646 WEST [DEBUG] wire - >> "User-Agent: Apache-HttpClient/4.1.1 (java 1.5)[\r][\n]"
-2026/06/05 18:14:35:646 WEST [DEBUG] wire - >> "Authorization: Basic dXNlcjpwYXNzd29yZA==[\r][\n]"
-2026/06/05 18:14:35:646 WEST [DEBUG] wire - >> "[\r][\n]"
-2026/06/05 18:14:35:646 WEST [DEBUG] headers - >> GET /hello HTTP/1.1
-2026/06/05 18:14:35:646 WEST [DEBUG] headers - >> Host: localhost:8082
-2026/06/05 18:14:35:647 WEST [DEBUG] headers - >> Connection: Keep-Alive
-2026/06/05 18:14:35:647 WEST [DEBUG] headers - >> User-Agent: Apache-HttpClient/4.1.1 (java 1.5)
-2026/06/05 18:14:35:648 WEST [DEBUG] headers - >> Authorization: Basic dXNlcjpwYXNzd29yZA==
-2026/06/05 18:14:35:694 WEST [DEBUG] wire - << "HTTP/1.1 200 OK[\r][\n]"
-2026/06/05 18:14:35:694 WEST [DEBUG] wire - << "content-length: 5[\r][\n]"
-2026/06/05 18:14:35:694 WEST [DEBUG] wire - << "Content-Type: text/plain;charset=UTF-8[\r][\n]"
-2026/06/05 18:14:35:694 WEST [DEBUG] wire - << "[\r][\n]"
-2026/06/05 18:14:35:694 WEST [DEBUG] headers - << HTTP/1.1 200 OK
-2026/06/05 18:14:35:695 WEST [DEBUG] headers - << content-length: 5
-2026/06/05 18:14:35:695 WEST [DEBUG] headers - << Content-Type: text/plain;charset=UTF-8
-2026/06/05 18:14:35:696 WEST [DEBUG] wire - << "hello"
+2026/06/05 18:31:47:310 WEST [DEBUG] wire - >> "GET /hello HTTP/1.1[\r][\n]"
+2026/06/05 18:31:47:316 WEST [DEBUG] wire - >> "Host: localhost:8082[\r][\n]"
+2026/06/05 18:31:47:317 WEST [DEBUG] wire - >> "Connection: Keep-Alive[\r][\n]"
+2026/06/05 18:31:47:317 WEST [DEBUG] wire - >> "User-Agent: Apache-HttpClient/4.1.1 (java 1.5)[\r][\n]"
+2026/06/05 18:31:47:318 WEST [DEBUG] wire - >> "[\r][\n]"
+2026/06/05 18:31:47:318 WEST [DEBUG] headers - >> GET /hello HTTP/1.1
+2026/06/05 18:31:47:318 WEST [DEBUG] headers - >> Host: localhost:8082
+2026/06/05 18:31:47:318 WEST [DEBUG] headers - >> Connection: Keep-Alive
+2026/06/05 18:31:47:318 WEST [DEBUG] headers - >> User-Agent: Apache-HttpClient/4.1.1 (java 1.5)
+2026/06/05 18:31:47:322 WEST [DEBUG] wire - << "HTTP/1.1 401 Unauthorized[\r][\n]"
+2026/06/05 18:31:47:325 WEST [DEBUG] wire - << "www-authenticate: basic realm="Application"[\r][\n]"
+2026/06/05 18:31:47:325 WEST [DEBUG] wire - << "content-length: 0[\r][\n]"
+2026/06/05 18:31:47:325 WEST [DEBUG] wire - << "[\r][\n]"
+2026/06/05 18:31:47:325 WEST [DEBUG] headers - << HTTP/1.1 401 Unauthorized
+2026/06/05 18:31:47:325 WEST [DEBUG] headers - << www-authenticate: basic realm="Application"
+2026/06/05 18:31:47:325 WEST [DEBUG] headers - << content-length: 0
+2026/06/05 18:31:47:330 WEST [DEBUG] wire - >> "GET /hello HTTP/1.1[\r][\n]"
+2026/06/05 18:31:47:330 WEST [DEBUG] wire - >> "Host: localhost:8082[\r][\n]"
+2026/06/05 18:31:47:330 WEST [DEBUG] wire - >> "Connection: Keep-Alive[\r][\n]"
+2026/06/05 18:31:47:330 WEST [DEBUG] wire - >> "User-Agent: Apache-HttpClient/4.1.1 (java 1.5)[\r][\n]"
+2026/06/05 18:31:47:330 WEST [DEBUG] wire - >> "Authorization: Basic dXNlcjpwYXNzd29yZA==[\r][\n]"
+2026/06/05 18:31:47:330 WEST [DEBUG] wire - >> "[\r][\n]"
+2026/06/05 18:31:47:330 WEST [DEBUG] headers - >> GET /hello HTTP/1.1
+2026/06/05 18:31:47:330 WEST [DEBUG] headers - >> Host: localhost:8082
+2026/06/05 18:31:47:330 WEST [DEBUG] headers - >> Connection: Keep-Alive
+2026/06/05 18:31:47:331 WEST [DEBUG] headers - >> User-Agent: Apache-HttpClient/4.1.1 (java 1.5)
+2026/06/05 18:31:47:331 WEST [DEBUG] headers - >> Authorization: Basic dXNlcjpwYXNzd29yZA==
+2026/06/05 18:31:47:365 WEST [DEBUG] wire - << "HTTP/1.1 200 OK[\r][\n]"
+2026/06/05 18:31:47:366 WEST [DEBUG] wire - << "content-length: 5[\r][\n]"
+2026/06/05 18:31:47:366 WEST [DEBUG] wire - << "Content-Type: text/plain;charset=UTF-8[\r][\n]"
+2026/06/05 18:31:47:366 WEST [DEBUG] wire - << "[\r][\n]"
+2026/06/05 18:31:47:366 WEST [DEBUG] headers - << HTTP/1.1 200 OK
+2026/06/05 18:31:47:366 WEST [DEBUG] headers - << content-length: 5
+2026/06/05 18:31:47:366 WEST [DEBUG] headers - << Content-Type: text/plain;charset=UTF-8
+2026/06/05 18:31:47:368 WEST [DEBUG] wire - << "hello"
 [client] status: 200
 [client] body  : hello
 [client] RESULT: success (credentials accepted)

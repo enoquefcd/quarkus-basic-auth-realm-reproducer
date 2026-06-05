@@ -4,7 +4,8 @@ Minimal, deterministic reproducer that proves two things:
 
 1. **Quarkus 3.x emits a `WWW-Authenticate: basic` challenge with no `realm` parameter** when
    `quarkus.http.auth.basic=true` is set and `quarkus.http.auth.realm` is left unset. This
-   violates [RFC 7617 §2](https://www.rfc-editor.org/rfc/rfc7617#section-2), which says:
+   does not satisfy the scheme-specific Basic requirements in
+   [RFC 7617 §2](https://www.rfc-editor.org/rfc/rfc7617#section-2), which says:
 
    > The authentication parameter 'realm' is REQUIRED ([RFC7235], Section 2.2).
    > The authentication parameter 'charset' is OPTIONAL (see Section 2.1).
@@ -13,8 +14,8 @@ Minimal, deterministic reproducer that proves two things:
    legacy stacks) rejects such a challenge** because of a known bug fixed in
    [HTTPCLIENT-1604](https://issues.apache.org/jira/browse/HTTPCLIENT-1604).
 
-The combination is what we observed in production with a Wildfly/Axis 1.4 client calling a
-Quarkus SOAP service: silent `401 Unauthorized` despite the credentials being correct.
+The combination matches what can happen with legacy SOAP stacks calling a Quarkus service:
+silent `401 Unauthorized` despite the credentials being correct.
 
 This repo contains the exact, deterministic, root-cause-proven reproducer.
 
@@ -46,9 +47,11 @@ are then run against each:
 
 Capitalizing `Basic` does nothing on its own. The legacy client matches the scheme name
 case-insensitively (`AuthSchemeBase.processChallenge` calls `equalsIgnoreCase`). What matters
-is whether the challenge has **at least one auth-param** — that is the condition that
-[HTTPCLIENT-1604](https://issues.apache.org/jira/browse/HTTPCLIENT-1604) addressed in HttpClient
-4.4 Final by removing the `if (elements.length == 0) throw …` branch in `RFC2617Scheme.parseChallenge`.
+for this legacy client is whether the challenge has **at least one parsed auth-param**. For Basic
+conformance specifically, that parameter should be `realm`; `charset` is optional, not a
+replacement for `realm`. [HTTPCLIENT-1604](https://issues.apache.org/jira/browse/HTTPCLIENT-1604)
+addressed the empty-parameter client failure in HttpClient 4.4 Final by removing the
+`if (elements.length == 0) throw …` branch in `RFC2617Scheme.parseChallenge`.
 
 Run the matrix yourself: start the server (`java -jar target/quarkus-app/quarkus-run.jar`) and
 then `./scripts/test-challenge-variations.sh`. The endpoints are implemented in
@@ -71,7 +74,8 @@ this.challenge = realmName == null
 ```
 
 `realmName` is sourced from `quarkus.http.auth.realm`, which has no default. With it unset the
-challenge is the bare lowercase `basic` — no auth-param, contrary to RFC 7617 §2.
+challenge is the bare lowercase `basic` — no `realm`, contrary to RFC 7617 §2's Basic-specific
+requirements.
 
 ### Client side — `RFC2617Scheme` (Apache HttpClient)
 
@@ -235,19 +239,30 @@ curl -i -u user:password http://localhost:8082/hello
 
 ### Step 2 — demonstrate the server-side mitigation
 
-Uncomment the last line of `src/main/resources/application.properties`:
+Restart the same built artifact with a runtime realm override:
 
-```properties
-quarkus.http.auth.realm=Application
+```sh
+java -Dquarkus.http.auth.realm=Application -jar target/quarkus-app/quarkus-run.jar
 ```
 
-Rebuild and restart, then re-run both clients. Both succeed.
+In a second shell:
 
-> **Note about configuration.** `quarkus.http.auth.realm` is documented as a runtime-overridable
-> property, but in Quarkus 3.32.4 fast-jar layout we observed that passing it via
-> `-Dquarkus.http.auth.realm=...` or `QUARKUS_HTTP_AUTH_REALM=...` did not affect the rendered
-> challenge — only baking the value into `application.properties` and rebuilding did. Worth
-> double-checking against newer Quarkus releases; may be a separate concern.
+```sh
+curl -i http://localhost:8082/hello
+# HTTP/1.1 401 Unauthorized
+# www-authenticate: basic realm="Application"
+# content-length: 0
+
+./scripts/run-legacy-client.sh
+# ... RESULT: success ...
+
+./scripts/run-modern-client.sh
+# ... RESULT: success ...
+```
+
+You can also set `quarkus.http.auth.realm=Application` in `application.properties` and rebuild.
+The runtime override is useful for this reproducer because both scenarios can be demonstrated from
+the same server artifact.
 
 ## Versions tested
 
@@ -255,6 +270,26 @@ Rebuild and restart, then re-run both clients. Both succeed.
   `main` is unchanged at the time of writing.
 - Apache HttpClient `4.1.1` (legacy client) and `4.5.5` (modern client).
 - Reproducible on OpenJDK 17, 21, and 25.
+
+## Ecosystem comparison
+
+This is not intended as an argument from popularity, but it helps frame the maintainer trade-off.
+A quick source/doc spot-check on 2026-06-05 shows mixed ecosystem behavior:
+
+| Framework/library | Current behavior when it sends a Basic challenge |
+|---|---|
+| Spring Security | [Defaults to realm `"Realm"`](https://github.com/spring-projects/spring-security/blob/main/config/src/main/java/org/springframework/security/config/annotation/web/configurers/HttpBasicConfigurer.java) and [sends `Basic realm="..."`](https://github.com/spring-projects/spring-security/blob/main/web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationEntryPoint.java); current main also appends `charset="UTF-8"` by default. |
+| Helidon HTTP Basic provider | [Defaults realm to `"helidon"` and builds `Basic realm="<realm>"`](https://github.com/helidon-io/helidon/blob/main/security/providers/http-auth/src/main/java/io/helidon/security/providers/httpauth/HttpBasicAuthProvider.java). |
+| Gin (Go) | [Defaults empty realm to `"Authorization Required"` and sends `Basic realm="Authorization Required"`](https://github.com/gin-gonic/gin/blob/master/auth.go). |
+| Express `basic-auth-connect` | [Defaults realm to `"Authorization Required"` and sends `Basic realm="<realm>"`](https://github.com/expressjs/basic-auth-connect/blob/master/index.js). |
+| Micronaut Security | [Current challenge provider emits `Basic charset="UTF-8"` and adds `realm=<application-name>` only when the application name is configured](https://github.com/micronaut-projects/micronaut-security/blob/master/security/src/main/java/io/micronaut/security/authentication/BasicAuthWwwAuthenticateChallengeProvider.java); [official guide examples use `Basic realm="Micronaut Guide"`](https://guides.micronaut.io/latest/micronaut-security-basicauth-maven-groovy.html). |
+| Fastify `@fastify/basic-auth` | [If `authenticate: true`, current code emits `Basic charset="UTF-8"` by default; if `authenticate: { realm: "..." }`, it emits `Basic realm="...", charset="UTF-8"`](https://github.com/fastify/fastify-basic-auth/blob/master/index.js). |
+
+So the ecosystem is not perfectly uniform, and Quarkus already supports the realm-bearing path via
+`quarkus.http.auth.realm`. The useful takeaway for the Quarkus issue is narrower: some frameworks
+choose a default realm, while others make realm optional but document realm-bearing configuration.
+That supports a conservative ask for Quarkus docs to make the interoperability consequence of the
+unset default explicit.
 
 ## Related upstream context
 
