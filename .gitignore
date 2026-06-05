@@ -16,4 +16,4 @@ Thumbs.db
 
 # Local
 *.log
-!captured-logs/*.log
+!captured-logs/**/*.log

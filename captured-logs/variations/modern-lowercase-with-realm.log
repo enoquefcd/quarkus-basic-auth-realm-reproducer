@@ -1,0 +1,4 @@
+[client] HttpClient 4.5.5 - GET http://localhost:8082/challenge/lowercase-with-realm as user
+[client] status: 200
+[client] body  : hello
+[client] RESULT: success (credentials accepted)
