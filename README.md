@@ -273,7 +273,7 @@ the same server artifact.
 
 ## Ecosystem comparison
 
-This is not intended as an argument from popularity, but it helps frame the maintainer trade-off.
+This is not intended as an argument from popularity, but it helps frame the trade-off.
 A quick source/doc spot-check on 2026-06-05 shows mixed ecosystem behavior:
 
 | Framework/library | Current behavior when it sends a Basic challenge |
@@ -285,9 +285,9 @@ A quick source/doc spot-check on 2026-06-05 shows mixed ecosystem behavior:
 | Micronaut Security | [Current challenge provider emits `Basic charset="UTF-8"` and adds `realm=<application-name>` only when the application name is configured](https://github.com/micronaut-projects/micronaut-security/blob/master/security/src/main/java/io/micronaut/security/authentication/BasicAuthWwwAuthenticateChallengeProvider.java); [official guide examples use `Basic realm="Micronaut Guide"`](https://guides.micronaut.io/latest/micronaut-security-basicauth-maven-groovy.html). |
 | Fastify `@fastify/basic-auth` | [If `authenticate: true`, current code emits `Basic charset="UTF-8"` by default; if `authenticate: { realm: "..." }`, it emits `Basic realm="...", charset="UTF-8"`](https://github.com/fastify/fastify-basic-auth/blob/master/index.js). |
 
-So the ecosystem is not perfectly uniform, and Quarkus already supports the realm-bearing path via
+So the ecosystem is not perfectly uniform, and Quarkus already supports emitting a `realm` via
 `quarkus.http.auth.realm`. The useful takeaway for the Quarkus issue is narrower: some frameworks
-choose a default realm, while others make realm optional but document realm-bearing configuration.
+choose a default realm, while others make realm optional but document configuration that includes a realm.
 That supports a conservative ask for Quarkus docs to make the interoperability consequence of the
 unset default explicit.
 
